@@ -1,0 +1,23 @@
+{
+  "registryVersion": 1,
+  "mintProject": {
+    "projectId": "zd72darq77ymaex9d1cjmr60058ke96s",
+    "name": "Photo Booth"
+  },
+  "assetRoot": "models",
+  "assets": {
+    "booth": {
+      "type": "model",
+      "source": "mint-modeler",
+      "qualityTier": "max",
+      "assetId": "ks70gjhwbqh6f6za9b0vckshds8kfq5v",
+      "artifact": "original_glb",
+      "path": "models/booth.glb",
+      "bytes": 8706608,
+      "extensionsUsed": ["KHR_materials_emissive_strength", "KHR_materials_specular"],
+      "extensionsRequired": [],
+      "mintUrl": "https://mint.gg/assets?asset=ks70gjhwbqh6f6za9b0vckshds8kfq5v",
+      "prompt": "prompts/photo-booth-mint-prompt.md"
+    }
+  }
+}

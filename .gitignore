@@ -1,0 +1,5 @@
+# The reference photo is someone else's product photograph, so it stays local.
+reference/
+__pycache__/
+*.pyc
+.claude/settings.local.json

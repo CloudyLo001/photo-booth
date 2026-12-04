@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo booth</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #d9d4cb; font: 13px/1.3 system-ui, sans-serif; color: #1d1b18; }
+  canvas { display: block; }
+  #panel { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 18px; align-items: center;
+    padding: 10px 16px; border-radius: 14px; background: rgba(255,255,255,.82); backdrop-filter: blur(10px);
+    box-shadow: 0 6px 24px rgba(0,0,0,.16); white-space: nowrap; }
+  #panel label { display: flex; gap: 8px; align-items: center; }
+  #panel input[type=range] { width: 130px; accent-color: #66761f; }
+  #panel button { font: inherit; padding: 6px 11px; border-radius: 9px; border: 1px solid rgba(0,0,0,.18); background: #fff; cursor: pointer; }
+  #panel button[aria-pressed=true] { background: #1d1b18; color: #fff; border-color: #1d1b18; }
+  #panel .views { display: flex; gap: 6px; }
+  #status { position: fixed; left: 50%; bottom: 74px; transform: translateX(-50%); padding: 5px 12px; border-radius: 9px;
+    background: rgba(255,255,255,.82); box-shadow: 0 3px 12px rgba(0,0,0,.12); }
+  #status:empty { display: none; }
+  #status.error { background: #b3261e; color: #fff; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="status" role="status">Loading…</div>
+<div id="panel">
+  <label>Front curtain <input id="front" type="range" min="0" max="1" step="0.001" value="1" aria-label="Front curtain open amount"></label>
+  <label>Back curtain <input id="back" type="range" min="0" max="1" step="0.001" value="0" aria-label="Back curtain open amount"></label>
+  <div class="views">
+    <button data-view="outside" aria-pressed="true">Outside</button>
+    <button data-view="inside" aria-pressed="false">Inside</button>
+    <button data-view="lens" aria-pressed="false">Lens</button>
+    <button data-view="internals" aria-pressed="false">Internals</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Curtain } from './curtain.js?v=2';
+
+// Booth measurements the camera views and cabin light are placed from, in metres.
+const LAYOUT = await fetch('./layout.json').then((r) => r.json());
+
+const status = document.getElementById('status');
+const fail = (msg) => { status.textContent = msg; status.className = 'error'; };
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd9d4cb);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.85;
+
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.02, 60);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.minDistance = 0.08;
+controls.maxDistance = 12;
+
+const key = new THREE.DirectionalLight(0xfff1dd, 2.2);
+key.position.set(-2.5, 4, 3.5);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2.6, bottom: -0.6, near: 0.5, far: 12 });
+key.shadow.bias = -0.0004;
+key.shadow.normalBias = 0.01;
+scene.add(key);
+// Soft light inside the cabin so the camera wall reads when the curtains are shut.
+const cabin = new THREE.PointLight(0xfff6e8, 0.9, 2.2, 1.6);
+cabin.position.set(LAYOUT.cabinCenterX, LAYOUT.rodY - 0.12, 0);
+scene.add(cabin);
+
+const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 64), new THREE.ShadowMaterial({ opacity: 0.22 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const VIEWS = {
+  outside: { pos: [-2.55, 1.6, 3.45], target: [0, 0.93, 0], fov: 38 },
+  inside: { pos: [LAYOUT.seatEyeX, 1.22, 0.0], target: [LAYOUT.cameraWallX, 1.12, 0], fov: 62 },
+  lens: { pos: [LAYOUT.cameraWallX + 0.34, LAYOUT.lensY + 0.02, 0.07], target: [LAYOUT.cameraWallX, LAYOUT.lensY, 0], fov: 40 },
+  // Looks into the machine tower from its service end, with the doors taken off.
+  internals: { pos: [-3.6, 1.45, 1.6], target: [-0.52, 0.98, 0], fov: 34, hide: ['Tower_Door_Upper', 'Tower_Door_Lower'] },
+};
+let booth = null;
+let flight = null;
+function setView(name, immediate = false) {
+  const v = VIEWS[name];
+  for (const part of ['Tower_Door_Upper', 'Tower_Door_Lower']) {
+    const o = booth?.getObjectByName(part);
+    if (o) o.visible = !(v.hide ?? []).includes(part);
+  }
+  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === name)));
+  const to = { pos: new THREE.Vector3(...v.pos), target: new THREE.Vector3(...v.target), fov: v.fov };
+  if (immediate) {
+    camera.position.copy(to.pos); controls.target.copy(to.target); camera.fov = to.fov; camera.updateProjectionMatrix();
+    return;
+  }
+  flight = { start: performance.now(), from: { pos: camera.position.clone(), target: controls.target.clone(), fov: camera.fov }, to };
+}
+setView('outside', true);
+document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+
+const draco = new DRACOLoader().setDecoderPath('https://cdn.mint.gg/runtime/draco/gltf/three-0.184.0/');
+const loader = new GLTFLoader().setDRACOLoader(draco);
+const curtains = {};
+
+try {
+  // One file: the booth with both curtains already hanging on its rods.
+  const gltf = await loader.loadAsync('../models/booth-with-curtains.glb');
+  booth = gltf.scene;
+  booth.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(booth);
+
+  for (const [name, node, clip] of [['front', 'Curtain_Front', 'CurtainFrontOpen'], ['back', 'Curtain_Back', 'CurtainBackOpen']]) {
+    const c = Curtain.fromScene(gltf, node, clip);
+    curtains[name] = c;
+    const slider = document.getElementById(name);
+    c.setOpen(Number(slider.value), true);
+    slider.addEventListener('input', () => c.setOpen(Number(slider.value)));
+  }
+  status.textContent = '';
+} catch (err) {
+  console.error(err);
+  fail('Could not load the models: ' + err.message);
+}
+
+window.__viewer = { scene, camera, controls, curtains, setView, renderer };
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+controls.addEventListener('start', () => { flight = null; });
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (flight) {
+    const p = Math.min(1, (performance.now() - flight.start) / 1100);
+    const e = p * p * (3 - 2 * p);
+    camera.position.lerpVectors(flight.from.pos, flight.to.pos, e);
+    controls.target.lerpVectors(flight.from.target, flight.to.target, e);
+    camera.fov = THREE.MathUtils.lerp(flight.from.fov, flight.to.fov, e);
+    camera.updateProjectionMatrix();
+    if (p >= 1) flight = null;
+  }
+  controls.update();
+  for (const c of Object.values(curtains)) c.update(dt);
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
