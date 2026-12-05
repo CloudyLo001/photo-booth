@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Photo booth</title>
+<meta name="description" content="Step into a 3D photo booth, draw the curtain and leave with a photo strip.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./app/style.css?v=1">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"
+} }
+</script>
+</head>
+<body data-screen="loading">
+<canvas id="stage" aria-label="A photo booth with a green velvet curtain"></canvas>
+<div id="veil"></div>
+
+<header id="hud">
+  <button id="leave" class="chip" hidden>← Leave the booth</button>
+  <button id="mute" class="chip" aria-pressed="false">Sound on</button>
+</header>
+
+<section id="loading" class="screen">
+  <div class="copy center">
+    <div class="star">★</div>
+    <p id="loadText" role="status">Building the booth…</p>
+  </div>
+</section>
+
+<section id="landing" class="screen">
+  <div class="copy">
+    <div class="star">★</div>
+    <h1>Step <br>inside</h1>
+    <p class="lede">Draw the curtain, take a seat and leave with a photo strip. Shoot it alone, or take one half and let a friend finish it.</p>
+    <div class="row">
+      <button class="btn" id="enterBtn">Enter the booth</button>
+      <button class="link" id="haveHalfBtn">I have a half</button>
+    </div>
+    <p class="fine">4 poses · 8 looks · 3 strip formats</p>
+  </div>
+</section>
+
+<section id="setup" class="screen">
+  <div class="card">
+    <div class="card-head">
+      <span class="star">★</span>
+      <h2>Set up your strip</h2>
+      <span class="fine" id="feedNote" role="status">Waiting for the camera…</span>
+    </div>
+    <div class="field" id="modeField">
+      <span class="label">Who</span>
+      <div class="seg" id="modeSeg"></div>
+    </div>
+    <div class="field" id="layoutField">
+      <span class="label">Strip</span>
+      <div class="seg" id="layoutSeg"></div>
+    </div>
+    <div class="field">
+      <span class="label">Look</span>
+      <div class="looks" id="lookRow"></div>
+    </div>
+    <div class="field last">
+      <span class="label">Paper</span>
+      <div class="papers" id="paperRow"></div>
+      <button class="btn" id="startBtn" disabled>Start</button>
+    </div>
+  </div>
+</section>
+
+<section id="shoot" class="screen">
+  <div class="side left">
+    <div class="star">★</div>
+    <h2 id="shootTitle"></h2>
+    <p class="fine" id="shootSub"></p>
+  </div>
+  <div class="stripwrap"><div class="strip" id="strip"></div></div>
+  <div class="side right">
+    <div class="count" id="count" aria-live="assertive"></div>
+    <h3 id="prompt"></h3>
+    <div class="bar"><i id="barFill"></i></div>
+    <p class="fine" id="poseNo"></p>
+  </div>
+</section>
+
+<section id="halfready" class="screen">
+  <div class="copy">
+    <div class="star">★</div>
+    <h2>Your half<br>is ready</h2>
+    <p class="lede">Send it to a friend. They step into the booth, tap “I have a half”, see the poses you left them and finish each photo from wherever they are. Or pull someone in and finish it here.</p>
+    <div class="row">
+      <button class="btn" id="sendHalfBtn">Send my half</button>
+      <button class="btn ghost" id="finishHereBtn">Finish it here</button>
+      <button class="link" id="retakeBtn">Retake</button>
+    </div>
+  </div>
+  <div class="shot"><img id="halfImg" alt="Your half of the photo strip"></div>
+</section>
+
+<section id="result" class="screen">
+  <div class="copy">
+    <div class="star">★</div>
+    <h2>Your strip<br>is ready</h2>
+    <p class="lede" id="resultNote">Fresh out of the slot. Keep it, send it, or go again.</p>
+    <div class="row">
+      <button class="btn" id="saveBtn">Save photo</button>
+      <button class="btn ghost" id="shareBtn">Share</button>
+      <button class="link" id="againBtn">Go again</button>
+    </div>
+  </div>
+  <div class="shot"><img id="resultImg" alt="Your finished photo strip"></div>
+</section>
+
+<div id="flash"></div>
+<div id="toast" role="status"></div>
+<input type="file" id="halfFile" accept="image/*" hidden>
+
+<script type="module" src="./app/main.js?v=1"></script>
+</body>
+</html>

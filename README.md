@@ -1,32 +1,75 @@
 # Photo booth
 
-A Mint-generated photo booth with two curtains that open, close and collapse.
+Step into a 3D photo booth in the browser: the curtain draws back, you walk in and sit down, pick a strip and a look, pose through the countdowns, wait while it develops, then walk round to the slot and watch your strip slide out.
 
-![The booth with its front curtain open](renders/07-combined-model-rest-pose.jpg)
+![Arriving at the booth](renders/10-experience-landing.jpg)
 
-| Camera wall from the seat | Lens behind the glass | Inside the machine tower |
+| Sitting down | Counting down | Out of the slot |
 | --- | --- | --- |
-| ![Camera wall](renders/03-inside-camera-wall.jpg) | ![Camera lens](renders/04-camera-lens.jpg) | ![Internal components](renders/05-internal-components.jpg) |
+| ![Setting up the strip](renders/11-experience-setup.jpg) | ![Countdown](renders/12-experience-countdown.jpg) | ![The strip leaving the slot](renders/15-experience-print-slot.jpg) |
+
+## Run it
+
+```powershell
+python tools/serve.py
+```
+
+Then open http://localhost:8123. It needs internet the first time (three.js and the heading font load from a CDN) and asks for the camera once you are seated. Photos never leave the browser: nothing is uploaded.
+
+No camera, or testing? Open http://localhost:8123/?camera=demo to use a drawn stand-in instead of the camera.
+
+## The visit
+
+1. **Arrive.** The booth stands with both curtains drawn.
+2. **Enter.** The camera walks up, the front curtain collapses to one side, you step in, sit facing the lens, and the curtain closes behind you.
+3. **Set up.** Choose who is in it, the strip format, the look and the paper colour. Every look is previewed live.
+4. **Shoot.** Each pose gets a prompt, a 3-2-1, the booth's strobe and a shutter. The live picture sits inside the strip, in the frame it is about to fill.
+5. **Develop.** The strip comes up out of the dark.
+6. **Print.** You step out, walk to the delivery slot, and the strip slides out and lifts up to you. Save it or share it.
+
+### Strip formats
+
+| Format | Poses | Print it is modelled on |
+| --- | --- | --- |
+| Classic strip | 4 | 2 × 6 in, the standard booth strip |
+| Three poses | 3 | 2 × 6 in, as printed on this booth's sign |
+| Four-cut grid | 4 | 4 × 6 in, the 2 × 2 layout of Korean four-cut booths |
+| Two halves | 4, split | Every frame is split down the middle for two people |
+
+### Looks
+
+Silver (the classic high-contrast black and white), Soft grey, Noir, Colour, Sepia, Faded 70s, Cool flash and Cyanotype. Each is a small recipe in `app/filters.js` (contrast, tint, grain, corner darkening) run over the pixels, so the preview and the saved strip match in every browser.
+
+### Two halves
+
+![Taking one half of a strip](renders/13-experience-two-halves.jpg)
+
+One person takes the left half of all four frames. Then either:
+
+- **Finish it here:** a second person sits down and fills the right halves, seeing the poses already there.
+- **Send my half:** the booth saves `booth-half.png` (or opens the phone's share sheet). The friend opens the booth, taps **I have a half**, picks that picture, and finishes the strip from wherever they are.
+
+Sending is by file, not by link, because a link needs a server to hold the photos and this project has none.
+
+## What is in here
 
 | Path | What it is |
 | --- | --- |
-| `prompts/photo-booth-mint-prompt.md` | The prompt sent to Mint Modeler (Max tier) |
-| `models/booth-with-curtains.glb` | **The one to use:** the booth with both curtains hanging on it |
+| `index.html`, `app/` | The experience: `main.js` (the visit), `stage.js` (3D and camera moves), `feed.js` (camera), `filters.js`, `strip.js` (formats and the print), `sound.js` |
+| `models/booth-with-curtains.glb` | The booth with both curtains hanging on it |
 | `models/booth.glb` | The booth alone, as Mint delivered it (no curtains) |
 | `models/curtain.glb` | One curtain alone, built by `tools/build_curtain.py` |
-| `viewer/` | Small three.js page that shows the combined model |
-| `renders/` | Screenshots of the result from that page |
+| `viewer/` | A plain model viewer with curtain sliders and Inside / Lens / Internals views, at `/viewer/index.html` |
+| `prompts/photo-booth-mint-prompt.md` | The prompt sent to Mint Modeler (Max tier) |
+| `tools/` | `serve.py` (local server), curtain builder, model merger, model inspector |
+| `renders/` | Screenshots |
 | `mint-assets.json` | Which Mint project and asset the booth came from |
 
-## See it
-
-```powershell
-python -m http.server 8123 --bind 127.0.0.1
-```
-
-Then open http://localhost:8123/viewer/index.html. The two sliders open and close the front and back curtains. **Inside** sits you on the bench facing the camera wall, **Lens** moves in on the camera window, **Internals** takes the service doors off the machine tower.
+All sounds, including the short loop during the shoot, are generated in the browser by `app/sound.js`. There are no audio files and no third-party music.
 
 ## The booth
+
+![Camera wall, lens and internals](renders/05-internal-components.jpg)
 
 1.61 m long, 0.79 m wide, 1.95 m tall, in metres, Y up, standing on the origin. 33 named parts, about 121k triangles, so single pieces can be hidden, moved or re-coloured:
 
@@ -86,5 +129,7 @@ python tools/merge_booth_curtains.py
 ```
 
 ## Credits
+
+The photo experience is inspired by a "two halves" booth app shown in an [Instagram reel by itsmaddykim](https://www.instagram.com/reels/DgbUKl2MGul/); the code, design, prompts and sounds here are this project's own, and that app's song is not used.
 
 The booth is modelled on the Classic booth by [Majestic Photobooth](https://www.majesticphotobooth.com/classic-photo-booth), from a photo of it. This project is not affiliated with or endorsed by them; the name on the floor mat is theirs. The booth mesh was generated with [Mint](https://mint.gg) Modeler from the prompt in `prompts/`. The curtain, the scripts and the viewer were written for this project.

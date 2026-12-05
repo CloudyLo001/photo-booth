@@ -2,9 +2,9 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "photo-booth-viewer",
+      "name": "photo-booth",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8123", "--bind", "127.0.0.1"],
+      "runtimeArgs": ["tools/serve.py", "8123"],
       "port": 8123
     }
   ]
