@@ -56,8 +56,9 @@ Sending is by file, not by link, because a link needs a server to hold the photo
 | Path | What it is |
 | --- | --- |
 | `index.html`, `app/` | The experience: `main.js` (the visit), `stage.js` (3D and camera moves), `feed.js` (camera), `filters.js`, `strip.js` (formats and the print), `sound.js` |
-| `models/booth-with-curtains.glb` | The booth with both curtains hanging on it |
-| `models/booth.glb` | The booth alone, as Mint delivered it (no curtains) |
+| `models/booth-with-curtains.glb` | The finished booth: shell, camera and both curtains in one file |
+| `models/booth.glb` | The booth alone, as Mint delivered it (no curtains, stand-in camera) |
+| `models/camera.glb` | The camera alone, as Mint delivered it (with all its internal parts) |
 | `models/curtain.glb` | One curtain alone, built by `tools/build_curtain.py` |
 | `viewer/` | A plain model viewer with curtain sliders and Inside / Lens / Internals views, at `/viewer/index.html` |
 | `prompts/photo-booth-mint-prompt.md` | The prompt sent to Mint Modeler (Max tier) |
@@ -71,18 +72,25 @@ All sounds, including the short loop during the shoot, are generated in the brow
 
 ![Camera wall, lens and internals](renders/05-internal-components.jpg)
 
-1.61 m long, 0.79 m wide, 1.95 m tall, in metres, Y up, standing on the origin. 33 named parts, about 121k triangles, so single pieces can be hidden, moved or re-coloured:
+1.61 m long, 0.79 m wide, 1.95 m tall, in metres, Y up, standing on the origin. Every piece is a named part, so single pieces can be hidden, moved or re-coloured. The finished file is about 523k triangles, most of them the camera.
+
+![The camera behind the glass](renders/17-new-camera-lens.jpg)
+
+The camera behind the glass is its own detailed model (`models/camera.glb`), mounted on the booth's bracket with its lens centred in the window. It replaces the simple stand-in camera the booth was generated with. Its `Body_Internal` group (circuit boards, battery, sensor) can never be seen inside the closed body, so the booth file leaves it out to stay lighter; `python tools/merge_booth_curtains.py --full-camera` puts it back.
+
+The booth's own parts:
 
 - Shell: `Frame`, `Roof`, `Feet`, `End_Wall`, `Bench`, `Floor_Mat`, `Tower_Panel_L/R`, `Slot_Plate_L/R`, `Poster_Lightbox_L/R`
 - Service doors: `Tower_Door_Upper`, `Tower_Door_Lower`
 - Camera wall: `Camera_Wall`, `Camera_Glass`, `Flash_Diffuser`, `Touchscreen`
-- Inside the tower: `Camera_Body`, `Camera_Lens`, `Camera_Bracket`, `Camera_Shroud`, `Strobe_Head`, `PC`, `Power_Strip`, `Printer`, `Printer_Chute`, `Cooling_Fan`, `Cables`, `Tower_Shelf`, `Tower_Floor`
+- Camera: `Camera_Assembly` (with `Body_Exterior`, `Lens_Exterior`, `Lens_Internal` and their parts inside it)
+- Inside the tower: `Camera_Bracket`, `Camera_Shroud`, `Strobe_Head`, `PC`, `Power_Strip`, `Printer`, `Printer_Chute`, `Cooling_Fan`, `Cables`, `Tower_Shelf`, `Tower_Floor`
 - `Curtain_Rod_L`, `Curtain_Rod_R`: the rods the curtains hang from
 
 List them again any time with:
 
 ```powershell
-python tools/inspect_glb.py models/booth.glb
+python tools/inspect_glb.py models/booth-with-curtains.glb
 ```
 
 ## How the curtain works
@@ -122,7 +130,7 @@ python tools/build_curtain.py models/curtain.glb --width 0.98 --drop 1.30 --ring
 
 `--width` is the rod span the curtain covers when closed, `--drop` is the fabric height, both in metres. Colour, fullness and ring spacing are constants at the top of the script.
 
-After changing the curtain or `viewer/layout.json`, put it back on the booth:
+After changing the curtain, the camera or `viewer/layout.json`, rebuild the finished booth:
 
 ```powershell
 python tools/merge_booth_curtains.py
@@ -132,4 +140,4 @@ python tools/merge_booth_curtains.py
 
 The photo experience is inspired by a "two halves" booth app shown in an [Instagram reel by itsmaddykim](https://www.instagram.com/reels/DgbUKl2MGul/); the code, design, prompts and sounds here are this project's own, and that app's song is not used.
 
-The booth is modelled on the Classic booth by [Majestic Photobooth](https://www.majesticphotobooth.com/classic-photo-booth), from a photo of it. This project is not affiliated with or endorsed by them; the name on the floor mat is theirs. The booth mesh was generated with [Mint](https://mint.gg) Modeler from the prompt in `prompts/`. The curtain, the scripts and the viewer were written for this project.
+The booth is modelled on the Classic booth by [Majestic Photobooth](https://www.majesticphotobooth.com/classic-photo-booth), from a photo of it. This project is not affiliated with or endorsed by them; the name on the floor mat is theirs. The camera is modelled on a Canon EOS R6 Mark II with an RF 35 mm lens; Canon and EOS are trademarks of Canon Inc., and this project is not affiliated with or endorsed by them. The booth and camera meshes were generated with [Mint](https://mint.gg) Modeler (the booth from the prompt in `prompts/`). The curtain, the scripts and the viewer were written for this project.

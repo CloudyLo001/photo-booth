@@ -14,10 +14,33 @@
       "artifact": "original_glb",
       "path": "models/booth.glb",
       "bytes": 8706608,
-      "extensionsUsed": ["KHR_materials_emissive_strength", "KHR_materials_specular"],
+      "extensionsUsed": [
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular"
+      ],
       "extensionsRequired": [],
       "mintUrl": "https://mint.gg/assets?asset=ks70gjhwbqh6f6za9b0vckshds8kfq5v",
       "prompt": "prompts/photo-booth-mint-prompt.md"
+    },
+    "camera": {
+      "type": "model",
+      "source": "mint-modeler",
+      "assetId": "ks72z0z8aa9s52my6rhvt2h04x8ke57g",
+      "artifact": "optimized_glb",
+      "path": "models/camera.glb",
+      "bytes": 25013476,
+      "extensionsUsed": [
+        "KHR_materials_clearcoat",
+        "KHR_materials_transmission",
+        "KHR_materials_specular",
+        "KHR_materials_ior",
+        "KHR_texture_transform"
+      ],
+      "extensionsRequired": [
+        "KHR_texture_transform"
+      ],
+      "mintUrl": "https://mint.gg/assets?asset=ks72z0z8aa9s52my6rhvt2h04x8ke57g",
+      "usedIn": "models/booth-with-curtains.glb (node Camera_Assembly, without Body_Internal)"
     }
   }
 }
